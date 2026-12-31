@@ -79,8 +79,8 @@ Diurèse d'après Eggleton : environ 10 mL d'urine par gramme d'éthanol, en plu
 ## Utilisation
 
 ```bash
-git clone https://github.com/dads-outils/verometre.git
-cd verometre
+git clone https://github.com/dads-outils/verrometre.git
+cd verrometre
 open index.html
 ```
 
