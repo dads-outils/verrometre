@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Verromètre</title>
+<meta name="claude:search" content="Compagnon de soiree pour toutes les boissons: biere, vin, champagne, spiritueux et cocktails. Suit les verres en temps reel, convertit en verres standard de 10 g, donne l heure du prochain verre conseille, le rythme d equilibre, l etat du lendemain matin et l heure ou le volant redevient envisageable. Tient compte du degre, des bulles et du volume de liquide reellement avale. Module vessie et module interactions avec d autres substances.">
+<meta name="description" content="Compagnon de soirée toutes boissons : bière, vin, champagne et spiritueux. Verres standard, alcoolémie en direct, lendemain matin et repères légaux français.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dads-outils.github.io/verometre/">
+<meta property="og:title" content="Le Verromètre">
+<meta property="og:description" content="Bière, vin, champagne, spiritueux : où vous en êtes, quand boire le prochain verre, et dans quel état vous serez demain matin.">
+<meta property="og:image" content="https://dads-outils.github.io/verometre/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Le Verromètre — compagnon de soirée toutes boissons">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#fdf8ef;--card:#fff;--ink:#2a1e12;--muted:#7a6a56;--line:#e8dcc6;--amber:#d99320;--amber-d:#b2740f;--foam:#fff6e3;--ok:#4f8a3d;--warn:#d98020;--bad:#c0392b;--blue:#3d7a8a;--night:#49457e;--r:16px}
+@media (prefers-color-scheme:dark){:root{--bg:#191410;--card:#221b15;--ink:#f3e9db;--muted:#a79681;--line:#372c22;--foam:#2e241b;--amber-d:#e8a93c;--blue:#6fb3c4;--ok:#7bbf63;--night:#9a95d6}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.5;font-family:ui-rounded,"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto;padding:12px 16px 60px}
+h1,h2{line-height:1.2;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:14px 0;scroll-margin-top:62px}
+.card>h2{font-size:17px;margin-bottom:4px}
+.card>.lead{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#bar{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:9px 16px;display:none}
+#bar.on{display:block}
+#bar .in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:14px;font-size:14px}
+#bar b{font-variant-numeric:tabular-nums;font-size:17px}
+#bar .sep{flex:1}
+#bar .st{color:var(--muted);font-size:13px}
+</style>
+<div id="bar"><div class="in"><span>Maintenant <b id="barBac">—</b></span><span class="sep"></span><span class="st" id="barNext">—</span></div></div>
+
+<div class="wrap">
+
+<style>
+header{text-align:center;padding:14px 0 2px}
+header .logo{font-size:42px;line-height:1}
+header h1{font-size:29px;letter-spacing:-.5px;margin-top:6px}
+header p{color:var(--muted);margin:8px 0 0;font-size:15px}
+</style>
+<header>
+  <div class="logo">🍷</div>
+  <h1>Le Verromètre</h1>
+  <p>Bière, vin, bulles ou spiritueux — où vous en êtes, et quoi décider ensuite.</p>
+</header>
+
+<style>
+.modes{display:flex;gap:8px;margin:0 0 4px}
+.modes button{flex:1;padding:12px 6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);
+ border-radius:12px;cursor:pointer;font:inherit;font-size:14.5px;font-weight:600}
+.modes button[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#2a1e12}
+.drive{margin-top:14px;display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);
+ border-radius:12px;padding:12px 14px}
+.drive input{width:20px;height:20px;accent-color:var(--amber);flex:none;margin:0}
+.drive label{font-size:14.5px;cursor:pointer}
+</style>
+<section class="card">
+  <div class="modes" id="modes">
+    <button type="button" data-v="plan" aria-pressed="true">Je prépare ma soirée</button>
+    <button type="button" data-v="live" aria-pressed="false">Ma soirée a commencé</button>
+  </div>
+  <div class="drive">
+    <input type="checkbox" id="conduire">
+    <label for="conduire"><b>Je prends le volant ce soir</b> — ou je suis capitaine de soirée</label>
+  </div>
+</section>
+
+<style>
+#livePanel{display:none;border-left:4px solid var(--amber)}
+#livePanel.on{display:block}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.acts button{padding:16px 8px;border-radius:14px;border:none;cursor:pointer;font:inherit;font-size:16px;font-weight:700}
+.acts .beer{background:var(--amber);color:#2a1e12}
+.acts .water{background:var(--blue);color:#fff}
+.acts button:active{transform:scale(.97)}
+.journal{font-size:14px;color:var(--muted);margin:0}
+.journal ol{margin:8px 0 0;padding-left:20px}
+.journal li{margin:3px 0;font-variant-numeric:tabular-nums}
+.undo{margin-top:12px;background:none;border:1px solid var(--line);color:var(--muted);
+ border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}
+.cheer{margin-top:12px;border-radius:12px;padding:11px 14px;font-size:14px;display:none;
+ background:rgba(79,138,61,.14);border:1px solid rgba(79,138,61,.4)}
+.cheer.on{display:block}
+</style>
+<section class="card" id="livePanel">
+  <h2>Ma soirée</h2>
+  <p class="lead">Appuyez au moment où vous consommez — l'heure réelle est enregistrée.</p>
+  <div class="acts">
+    <button type="button" class="beer" id="addBeer">+ 1 verre 🥂</button>
+    <button type="button" class="water" id="addWater">+ 1 verre d'eau 💧</button>
+  </div>
+  <div class="journal" id="journal">Rien d'enregistré pour l'instant.</div>
+  <button type="button" class="undo" id="undo">Annuler le dernier</button>
+  <div class="cheer" id="cheer"></div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+@media (max-width:560px){.grid{grid-template-columns:1fr}}
+.f label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+.f .val{float:right;color:var(--amber-d);font-variant-numeric:tabular-nums;text-transform:none;letter-spacing:0;font-size:14px;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--amber);margin:0}
+select,input[type=time]{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.full{grid-column:1/-1}
+.planOnly{display:contents}
+.planOnly.off{display:none}
+</style>
+
+<section class="card">
+  <h2>1. Vous</h2>
+  <p class="lead">Le gabarit détermine la dilution, l'âge et le muscle l'eau corporelle, l'habitude la vitesse du foie.</p>
+  <div class="grid">
+    <div class="f"><label for="poids">Poids <span class="val" id="vPoids">80 kg</span></label>
+      <input type="range" id="poids" min="40" max="150" step="1" value="80"></div>
+    <div class="f"><label for="taille">Taille <span class="val" id="vTaille">178 cm</span></label>
+      <input type="range" id="taille" min="140" max="210" step="1" value="178"></div>
+    <div class="f"><label for="age">Âge <span class="val" id="vAge">40 ans</span></label>
+      <input type="range" id="age" min="18" max="85" step="1" value="40"></div>
+    <div class="f"><label for="sexe">Métabolisme de référence</label>
+      <select id="sexe"><option value="h" selected>Homme</option><option value="f">Femme</option></select></div>
+    <div class="f"><label for="sport">Activité physique</label>
+      <select id="sport">
+        <option value="0.96">Sédentaire</option>
+        <option value="1" selected>Modérément actif</option>
+        <option value="1.04">Sportif régulier</option>
+        <option value="1.07">Sportif d'endurance</option></select></div>
+    <div class="f"><label for="habitude">Fréquence de consommation</label>
+      <select id="habitude">
+        <option value="0.12">Rare — quelques fois par an</option>
+        <option value="0.15" selected>Occasionnelle — 1 à 2 fois/semaine</option>
+        <option value="0.18">Fréquente — plusieurs fois/semaine</option>
+        <option value="0.20">Quotidienne</option></select>
+      <p class="hint">Élimination hépatique : de 0,12 à 0,20 g/L par heure.</p></div>
+  </div>
+  <div class="wc3" style="margin-top:16px">
+    <div class="wcbox"><div class="n" style="color:var(--amber-d)" id="prR">—</div><div class="t">facteur de diffusion<br>(part d'eau corporelle)</div></div>
+    <div class="wcbox"><div class="n" style="color:var(--amber-d)" id="prStep">—</div><div class="t">g/L gagnés<br>par verre</div></div>
+    <div class="wcbox"><div class="n" style="color:var(--amber-d)" id="prBeta">—</div><div class="t">g/L éliminés<br>par heure</div></div>
+  </div>
+</section>
+
+<style>.calib{border-left:4px solid var(--amber-d)}
+.seuil{background:var(--foam);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14px}
+.seuil b{font-variant-numeric:tabular-nums}</style>
+<section class="card calib">
+  <h2>2. Votre étalonnage personnel</h2>
+  <p class="lead">Le calcul se cale sur votre expérience réelle plutôt que sur une échelle générique.</p>
+  <div class="grid">
+    <div class="f full"><label for="mode">Sur quoi caler la cible</label>
+      <select id="mode">
+        <option value="perso" selected>Mon étalonnage personnel (% de mon seuil)</option>
+        <option value="std">Alcoolémie physiologique (cible en g/L)</option></select></div>
+    <div class="f"><label for="tenue">Votre tenue à l'alcool</label>
+      <select id="tenue">
+        <option value="0.85">Je tiens mal — ça monte vite</option>
+        <option value="1" selected>Dans la moyenne</option>
+        <option value="1.1">Je tiens bien</option>
+        <option value="1.2">Réputé increvable</option></select></div>
+    <div class="f"><label for="nIvre">Verres standard avant d'être vraiment ivre <span class="val" id="vNIvre">10</span></label>
+      <input type="range" id="nIvre" min="2" max="24" step="1" value="10"></div>
+    <div class="f"><label for="tIvre">Étalés sur <span class="val" id="vTIvre">5 h</span></label>
+      <input type="range" id="tIvre" min="1" max="12" step="0.5" value="5"></div>
+    <div class="f"><label for="ratio"><span id="labRatio">Où viser ce soir</span> <span class="val" id="vRatio">Détendu</span></label>
+      <input type="range" id="ratio" min="15" max="65" step="5" value="45">
+      <p class="hint" id="hintRatio">En pourcentage de votre seuil d'ivresse personnel.</p></div>
+  </div>
+  <div class="seuil" id="seuilBox">—</div>
+</section>
+
+<section class="card">
+  <h2>3. La soirée</h2>
+  <p class="lead">Le rythme et la nourriture pèsent autant que le nombre de verres.</p>
+  <div class="grid">
+    <div class="f full"><label for="boisson">Ce que vous buvez</label>
+      <select id="boisson"></select>
+      <p class="hint" id="hintBoisson">—</p></div>
+    <div class="planOnly" id="planFields">
+      <div class="f"><label for="bus">Verres déjà bus <span class="val" id="vBus">0</span></label>
+        <input type="range" id="bus" min="0" max="15" step="1" value="0"></div>
+      <div class="f"><label for="inter">Temps entre chaque verre <span class="val" id="vInter">45 min</span></label>
+        <input type="range" id="inter" min="10" max="150" step="5" value="45"></div>
+    </div>
+    <div class="f full"><label for="food">Nourriture entre les verres</label>
+      <select id="food">
+        <option value="1.22|0.25">Rien du tout, à jeun</option>
+        <option value="1.05|0.40" selected>Quelques chips, cacahuètes</option>
+        <option value="0.88|0.60">Planche ou tapas à chaque verre</option>
+        <option value="0.78|0.80">Vrai repas, en continu</option></select></div>
+  </div>
+</section>
+
+<style>
+.subs{border-left:4px solid var(--bad)}
+.subgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:560px){.subgrid{grid-template-columns:1fr}}
+.subgrid label{display:flex;align-items:center;gap:9px;background:var(--bg);border:1px solid var(--line);
+ border-radius:10px;padding:10px 12px;font-size:14px;cursor:pointer}
+.subgrid input{width:18px;height:18px;accent-color:var(--bad);flex:none;margin:0}
+#subInfo{margin-top:14px;display:none}
+#subInfo.on{display:block}
+.risk{background:rgba(192,57,43,.1);border:1px solid rgba(192,57,43,.35);border-radius:12px;padding:13px 15px;margin-bottom:10px;font-size:14px}
+.risk h3{margin:0 0 5px;font-size:14.5px}
+.risk p{margin:0;color:var(--ink)}
+</style>
+<section class="card subs">
+  <h2>4. Autres substances</h2>
+  <p class="lead">Déclarez ce qui a été consommé ce soir en plus de l'alcool. Aucune dose n'est demandée ni calculée.</p>
+  <div class="subgrid">
+    <label><input type="checkbox" class="sub" id="sCan" data-k="can">Cannabis</label>
+    <label><input type="checkbox" class="sub" id="sCoc" data-k="coc">Cocaïne, speed</label>
+    <label><input type="checkbox" class="sub" id="sMed" data-k="med">Médicaments (somnifères, anxiolytiques, antidouleurs)</label>
+    <label><input type="checkbox" class="sub" id="sMdm" data-k="mdm">MDMA, ecstasy</label>
+    <label><input type="checkbox" class="sub" id="sGhb" data-k="ghb">GHB, GBL, kétamine</label>
+    <label><input type="checkbox" class="sub" id="sAut" data-k="aut">Autre substance</label>
+  </div>
+  <div id="subInfo"></div>
+</section>
+
+<style>
+.res{text-align:center;background:linear-gradient(180deg,var(--foam),var(--card))}
+.big{font-size:40px;font-weight:800;line-height:1.1;color:var(--amber-d);font-variant-numeric:tabular-nums}
+.big.stop{color:var(--bad)}
+.big.hush{font-size:26px;color:var(--bad)}
+.big small{font-size:16px;font-weight:600;color:var(--muted);display:block;margin-top:8px;line-height:1.35;font-variant-numeric:normal}
+#glasses{margin:16px auto 4px;display:block;max-width:100%;height:auto}
+.sub2{color:var(--muted);font-size:14px;margin:12px 0 0}
+.pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;background:var(--bg)}
+.pill b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.flag{margin-top:16px;border-radius:12px;padding:12px 14px;font-size:14px;text-align:left;display:none}
+.flag.on{display:block}
+.flag.red{background:rgba(192,57,43,.12);border:1px solid rgba(192,57,43,.35)}
+.flag.orange{background:rgba(217,128,32,.14);border:1px solid rgba(217,128,32,.38)}
+.flag.green{background:rgba(79,138,61,.13);border:1px solid rgba(79,138,61,.4)}
+</style>
+<section class="card res">
+  <div class="big" id="reste">—<small id="lblReste">—</small></div>
+  <svg id="glasses" width="320" height="76" viewBox="0 0 320 76" role="img" aria-label="Verres bus et verres restants"></svg>
+  <p class="sub2" id="detail">—</p>
+  <div class="pills">
+    <span class="pill">Verres standard : <b id="pStd">—</b></span>
+    <span class="pill">Cible : <b id="pCible">—</b></span>
+    <span class="pill">Maintenant : <b id="pNow">—</b></span>
+    <span class="pill">Pic estimé : <b id="pPic">—</b></span>
+    <span class="pill">Sous 0,5 g/L : <b id="p05">—</b></span>
+    <span class="pill">Retour à 0 : <b id="p0">—</b></span>
+  </div>
+  <div class="flag" id="flagDrive"></div>
+  <div class="flag" id="flagRythme"></div>
+  <div class="flag" id="flagStop"></div>
+</section>
+
+<style>
+.wc{border-left:4px solid var(--blue)}
+.wc3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:480px){.wc3{grid-template-columns:1fr;gap:8px}}
+.wcbox{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.wcbox .n{font-size:26px;font-weight:800;color:var(--blue);line-height:1.1;font-variant-numeric:tabular-nums}
+.wcbox .t{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.3}
+#wctl{width:100%;height:auto;display:block;margin-top:16px}
+.wc p.exp{font-size:13.5px;color:var(--muted);margin:14px 0 0}
+</style>
+<section class="card wc">
+  <h2>5. Le module vessie 🚻</h2>
+  <p class="lead">L'alcool bloque l'hormone antidiurétique : environ 10 mL d'urine en plus par gramme d'alcool, en sus du liquide avalé.</p>
+  <div class="wc3">
+    <div class="wcbox"><div class="n" id="wcFirst">—</div><div class="t">avant le premier passage</div></div>
+    <div class="wcbox"><div class="n" id="wcEvery">—</div><div class="t">puis toutes les</div></div>
+    <div class="wcbox"><div class="n" id="wcTotal">—</div><div class="t">passages sur la soirée</div></div>
+  </div>
+  <svg id="wctl" viewBox="0 0 640 72" role="img" aria-label="Frise des passages aux toilettes"></svg>
+  <p class="exp" id="wcExp">—</p>
+</section>
+
+<style>#chart{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}</style>
+<section class="card">
+  <h2>6. Courbe d'alcoolémie</h2>
+  <p class="lead">&nbsp;</p>
+  <svg id="chart" viewBox="0 0 640 270" role="img" aria-label="Courbe d'alcoolémie dans le temps"></svg>
+  <div class="legend">
+    <span><i style="background:var(--ok)"></i>Sous 0,5 g/L</span>
+    <span><i style="background:var(--warn)"></i>Au-dessus du seuil légal</span>
+    <span><i style="background:var(--bad)"></i>Ça pique (&gt; 0,8)</span>
+    <span><i style="background:var(--muted)"></i>Trait vertical = maintenant</span>
+  </div>
+</section>
+
+<style>
+.dem{border-left:4px solid var(--night)}
+.dem .wcbox .n{color:var(--night)}
+.dem p.exp{font-size:13.5px;color:var(--muted);margin:14px 0 0}
+</style>
+<section class="card dem">
+  <h2>7. Demain matin 🌅</h2>
+  <p class="lead">L'argument qui compte vraiment : beaucoup de gens reprennent le volant le lendemain encore au-dessus du seuil.</p>
+  <div class="grid" style="margin-bottom:14px">
+    <div class="f"><label for="lever">Heure de lever</label>
+      <input type="time" id="lever" value="07:30"></div>
+    <div class="f"><label for="coucher">Heure de coucher</label>
+      <input type="time" id="coucher" value="01:00"></div>
+  </div>
+  <div class="wc3">
+    <div class="wcbox"><div class="n" id="dmBac">—</div><div class="t">alcoolémie estimée<br>au réveil</div></div>
+    <div class="wcbox"><div class="n" id="dmVolant">—</div><div class="t">volant à nouveau<br>envisageable à partir de</div></div>
+    <div class="wcbox"><div class="n" id="dmForme">—</div><div class="t">forme probable<br>au réveil</div></div>
+  </div>
+  <p class="exp" id="dmExp">—</p>
+</section>
+
+<style>
+.note{border-left:4px solid var(--amber);background:var(--foam);font-size:14.5px}
+.note h2{font-size:16px;margin-bottom:8px}
+.note ul{margin:8px 0 0;padding-left:20px}
+.note li{margin:6px 0}
+.urg{border-left:4px solid var(--bad);background:rgba(192,57,43,.08);font-size:14.5px}
+.urg h2{font-size:16px;margin-bottom:8px}
+.urg ul{margin:8px 0 0;padding-left:20px}
+.urg li{margin:5px 0}
+.foot{color:var(--muted);font-size:12.5px;text-align:center;margin-top:22px;line-height:1.6}
+</style>
+<section class="card urg">
+  <h2>Quand appeler le 15 (ou le 112)</h2>
+  <p style="margin:0">Sans hésiter, pour soi ou pour quelqu'un d'autre, si la personne :</p>
+  <ul>
+    <li>ne répond plus, ne se réveille pas ou reste inconsciente ;</li>
+    <li>vomit sans être pleinement consciente ;</li>
+    <li>respire lentement, bruyamment ou de façon irrégulière ;</li>
+    <li>a la peau froide, moite, grise ou bleutée ;</li>
+    <li>convulse, ou se plaint de douleurs dans la poitrine.</li>
+  </ul>
+  <p style="margin:10px 0 0">En attendant les secours, mettez la personne <b>sur le côté, en position latérale de sécurité</b>, et ne la laissez pas seule. Appeler les secours pour un malaise lié à l'alcool ou à une autre substance n'expose à aucune poursuite : l'urgence prime.</p>
+</section>
+
+<section class="card note">
+  <h2>À lire avant de lever le coude</h2>
+  <ul>
+    <li><b>Si vous conduisez, c'est 0 verre.</b> Seuil légal en France : 0,5 g/L, et 0,2 g/L en permis probatoire — un seul demi peut y mener.</li>
+    <li>Votre étalonnage sert à <b>placer le curseur du plaisir</b>, pas à relever le plafond : la cible reste bornée à 0,65 g/L.</li>
+    <li>Une tolérance élevée ne protège de rien. Si le nombre de verres nécessaires monte d'année en année, c'est un signal, pas une performance.</li>
+    <li>Repères santé publique : 2 verres par jour maximum, pas tous les jours, 10 verres par semaine au plus.</li>
+    <li>Zéro alcool en cas de grossesse, de traitement médicamenteux ou d'antécédents de dépendance.</li>
+    <li>Estimation statistique à ±30 %. Ce n'est pas un alcootest, et ça ne le remplace pas.</li>
+    <li>Pour en parler sans jugement : <b>Alcool Info Service, 0 980 980 930</b> — <b>Drogues Info Service, 0 800 23 13 13</b>. Anonymes et gratuits.</li>
+  </ul>
+</section>
+
+<p class="foot">Widmark + facteur de Seidl (poids et taille), corrigé de l'âge et de la composition corporelle.<br>Verre standard à 10 g d'alcool pur (Santé publique France). Absorption modulée par le degré effectif et les bulles.<br>Diurèse d'après Eggleton. Interactions d'après Drogues Info Service, Vidal et l'Observatoire européen des drogues.</p>
+
+</div>
+
+<script>
+(function(){
+var E=function(i){return document.getElementById(i)};
+var D=0.789, V1=300, VVOID=320, BASE=60, DIUR=10, RENAL=0.85, STD=10;
+var S={mode:'plan', log:[], subs:{}};
+var FIELDS=['poids','taille','age','sexe','sport','habitude','mode','tenue','nIvre','tIvre','ratio',
+            'boisson','bus','inter','food','lever','coucher'];
+var SUBKEYS=['can','coc','med','mdm','ghb','aut'];
+
+/* ---------- catalogue : cl = volume alcoolisé, liq = mL réellement avalés, gaz 0-2 ---------- */
+var B=[
+ {g:'Bière & cidre', n:'Demi de bière — 25 cl, 5°',        cl:25,  deg:5,    liq:250, gaz:1},
+ {g:'Bière & cidre', n:'Pinte de bière — 50 cl, 5°',       cl:50,  deg:5,    liq:500, gaz:1},
+ {g:'Bière & cidre', n:'IPA — 33 cl, 6,5°',                cl:33,  deg:6.5,  liq:330, gaz:1},
+ {g:'Bière & cidre', n:'Bière forte — 25 cl, 8°',          cl:25,  deg:8,    liq:250, gaz:1},
+ {g:'Bière & cidre', n:'Cidre — 25 cl, 5°',                cl:25,  deg:5,    liq:250, gaz:1},
+ {g:'Bière & cidre', n:'Bière sans alcool — 25 cl, 0,5°',  cl:25,  deg:0.5,  liq:250, gaz:1},
+ {g:'Vin & bulles',  n:'Ballon de vin — 12 cl, 12,5°',     cl:12,  deg:12.5, liq:120, gaz:0},
+ {g:'Vin & bulles',  n:'Verre généreux — 15 cl, 13,5°',    cl:15,  deg:13.5, liq:150, gaz:0},
+ {g:'Vin & bulles',  n:'Coupe de champagne — 10 cl, 12°',  cl:10,  deg:12,   liq:100, gaz:2},
+ {g:'Vin & bulles',  n:'Spritz — 10 cl de vin, allongé',   cl:10,  deg:11,   liq:200, gaz:2},
+ {g:'Vin & bulles',  n:'Kir — 12 cl, 12°',                 cl:12,  deg:12,   liq:120, gaz:0},
+ {g:'Spiritueux',    n:'Dose de whisky sec — 4 cl, 40°',   cl:4,   deg:40,   liq:40,  gaz:0},
+ {g:'Spiritueux',    n:'Shot de vodka — 3 cl, 40°',        cl:3,   deg:40,   liq:30,  gaz:0},
+ {g:'Spiritueux',    n:'Digestif — 3 cl, 40°',             cl:3,   deg:40,   liq:30,  gaz:0},
+ {g:'Spiritueux',    n:'Rhum arrangé — 4 cl, 35°',         cl:4,   deg:35,   liq:40,  gaz:0},
+ {g:'Allongés & cocktails', n:'Pastis allongé — 2,5 cl, 45°', cl:2.5, deg:45, liq:250, gaz:0},
+ {g:'Allongés & cocktails', n:'Whisky-coca — 4 cl, 40°',   cl:4,   deg:40,   liq:200, gaz:2},
+ {g:'Allongés & cocktails', n:'Gin tonic — 5 cl, 40°',     cl:5,   deg:40,   liq:250, gaz:2},
+ {g:'Allongés & cocktails', n:'Mojito — 5 cl, 40°',        cl:5,   deg:40,   liq:220, gaz:1},
+ {g:'Allongés & cocktails', n:'Punch — 15 cl, 15°',        cl:15,  deg:15,   liq:150, gaz:0}
+];
+(function(){
+  var sel=E('boisson'), grp=null, og=null;
+  B.forEach(function(d,i){
+    if(d.g!==grp){grp=d.g;og=document.createElement('optgroup');og.label=grp;sel.appendChild(og)}
+    var o=document.createElement('option'); o.value=i; o.textContent=d.n; if(i===0) o.selected=true;
+    og.appendChild(o);
+  });
+})();
+function gOf(d){return d.cl*10*(d.deg/100)*D}
+function effDeg(d){return d.cl*d.deg/(d.liq/10)}
+function concMul(e){ return e<8?1.15 : e<20?1.0 : e<35?1.2 : 1.5 }
+function gazMul(z){ return z===2?0.80 : z===1?0.92 : 1 }
+function tabsOf(d,base){ return Math.max(0.12, base*concMul(effDeg(d))*gazMul(d.gaz)) }
+function cur(){ return B[+E('boisson').value] || B[0] }
+
+/* ---------- utilitaires ---------- */
+function fr(x,d){return x.toFixed(d).replace('.',',')}
+function fmtH(h){
+  if(!isFinite(h)||h<=0.008) return 'tout de suite';
+  var m=Math.round(h*60),hh=Math.floor(m/60),mm=m%60;
+  if(!hh) return mm+' min';
+  return hh+' h'+(mm?' '+String(mm).padStart(2,'0'):'');
+}
+function fmtShort(h){ if(!isFinite(h)||h<=0) return '—';
+  var m=Math.round(h*60); return m<90?m+' min':fr(h,1)+' h' }
+function clock(ms){var d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+
+/* ---------- état ---------- */
+function snapshot(){
+  var f={}; FIELDS.forEach(function(i){var e=E(i); if(e) f[i]=e.value});
+  var o={}; SUBKEYS.forEach(function(k){o[k]=!!S.subs[k]});
+  return {f:f, log:S.log, mode:S.mode, subs:o, drive:E('conduire').checked};
+}
+function restore(d){
+  if(!d) return;
+  if(d.f) FIELDS.forEach(function(i){var e=E(i); if(e&&d.f[i]!==undefined) e.value=d.f[i]});
+  if(Array.isArray(d.log)) S.log=d.log.filter(function(x){return Date.now()-x.t < 14*3600e3});
+  if(d.mode) S.mode=d.mode;
+  if(d.subs){S.subs=d.subs; SUBKEYS.forEach(function(k){
+    var e=document.querySelector('.sub[data-k="'+k+'"]'); if(e) e.checked=!!d.subs[k]})}
+  E('conduire').checked=!!d.drive;
+}
+function saveLocal(){ try{ localStorage.setItem('verro', JSON.stringify(snapshot())) }catch(e){} }
+function loadLocal(){ try{ return JSON.parse(localStorage.getItem('verro')||'null') }catch(e){ return null } }
+
+/* ---------- dessins ---------- */
+function glasses(nb,k){
+  var svg=E('glasses'),total=Math.min(14,nb+Math.max(0,Math.round(k)))||1;
+  var w=24,gap=5,h=50,s='',width=total*(w+gap)-gap;
+  svg.setAttribute('viewBox','0 0 '+Math.max(width+14,60)+' 70');
+  for(var i=0;i<total;i++){
+    var x=i*(w+gap),done=i<nb;
+    s+='<g transform="translate('+x+',8)">';
+    s+='<rect x="0" y="0" width="'+w+'" height="'+h+'" rx="3" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"/>';
+    if(done){ s+='<rect x="2.5" y="8.5" width="'+(w-5)+'" height="'+(h-11)+'" rx="2" fill="var(--amber)"/>';
+      s+='<rect x="2.5" y="2.5" width="'+(w-5)+'" height="6" rx="2" fill="#fff8ea"/>'; }
+    else s+='<rect x="2.5" y="'+(h*0.55)+'" width="'+(w-5)+'" height="'+(h*0.45-2.5)+'" rx="2" fill="var(--amber)" opacity=".22"/>';
+    s+='<rect x="'+w+'" y="11" width="7" height="20" rx="3.5" fill="none" stroke="var(--line)" stroke-width="1.5"/></g>';
+  }
+  if(nb+k>14) s+='<text x="'+(width+4)+'" y="40" font-size="14" fill="var(--muted)">…</text>';
+  svg.innerHTML=s;
+}
+function timeline(tFirst,gap,n,tEnd){
+  var W=640,L=16,R=16,pw=W-L-R,y=38,s='';
+  s+='<line x1="'+L+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'" stroke="var(--line)" stroke-width="2"/>';
+  var X=function(t){return L+pw*Math.min(t,tEnd)/tEnd};
+  for(var hh=0;hh<=tEnd;hh+=Math.max(1,Math.ceil(tEnd/8))){
+    s+='<line x1="'+X(hh)+'" y1="'+(y-4)+'" x2="'+X(hh)+'" y2="'+(y+4)+'" stroke="var(--line)" stroke-width="2"/>';
+    s+='<text x="'+X(hh)+'" y="'+(y+21)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+hh+' h</text>';
+  }
+  var shown=0;
+  for(var i=0;i<n&&i<30;i++){
+    var t=tFirst+i*gap; if(t>tEnd) break;
+    s+='<circle cx="'+X(t)+'" cy="'+y+'" r="6" fill="var(--blue)"/>';
+    if(i===0) s+='<text x="'+X(t)+'" y="'+(y-14)+'" text-anchor="middle" font-size="10.5" fill="var(--blue)">1er</text>';
+    shown++;
+  }
+  if(shown<n) s+='<text x="'+(W-R)+'" y="'+(y-14)+'" text-anchor="end" font-size="10.5" fill="var(--muted)">+'+(n-shown)+' après</text>';
+  E('wctl').innerHTML=s;
+}
+function chart(bac,tEnd,tNow){
+  var W=640,H=270,L=44,R=14,T=14,Bm=30,pw=W-L-R,ph=H-T-Bm,N=320;
+  var pts=[],max=0;
+  for(var i=0;i<=N;i++){var t=tEnd*i/N,c=bac(t);pts.push([t,c]);if(c>max)max=c}
+  var ymax=Math.max(0.8,Math.ceil(max*10+1)/10);
+  var X=function(t){return L+pw*t/tEnd},Y=function(c){return T+ph-ph*c/ymax};
+  var s='';
+  function band(a,b,col,op){var y1=Y(Math.min(b,ymax)),y2=Y(a);if(y2<=y1)return;
+    s+='<rect x="'+L+'" y="'+y1+'" width="'+pw+'" height="'+(y2-y1)+'" fill="'+col+'" opacity="'+op+'"/>'}
+  band(0,0.5,'var(--ok)',.10);band(0.5,0.8,'var(--warn)',.14);band(0.8,ymax,'var(--bad)',.14);
+  [0.5,0.8].forEach(function(v){if(v<ymax){
+    s+='<line x1="'+L+'" y1="'+Y(v)+'" x2="'+(W-R)+'" y2="'+Y(v)+'" stroke="var(--line)" stroke-dasharray="4 4"/>';
+    s+='<text x="'+(W-R)+'" y="'+(Y(v)-5)+'" text-anchor="end" font-size="11" fill="var(--muted)">'+fr(v,1)+' g/L</text>'}});
+  for(var k=0;k<=ymax*10;k+=2){var v=k/10;
+    s+='<text x="'+(L-8)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+fr(v,1)+'</text>'}
+  var stp=Math.max(1,Math.ceil(tEnd/8));
+  for(var hh=0;hh<=tEnd;hh+=stp) s+='<text x="'+X(hh)+'" y="'+(H-9)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+hh+' h</text>';
+  var d=pts.map(function(p,i){return (i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)}).join(' ');
+  s+='<path d="'+d+' L '+X(tEnd)+' '+Y(0)+' L '+L+' '+Y(0)+' Z" fill="var(--amber)" opacity=".16"/>';
+  s+='<path d="'+d+'" fill="none" stroke="var(--amber-d)" stroke-width="2.5" stroke-linejoin="round"/>';
+  if(tNow>0.01){
+    s+='<line x1="'+X(tNow)+'" y1="'+T+'" x2="'+X(tNow)+'" y2="'+(T+ph)+'" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 3"/>';
+    s+='<circle cx="'+X(tNow)+'" cy="'+Y(bac(tNow))+'" r="4.5" fill="var(--amber-d)"/>';
+    s+='<text x="'+(X(tNow)+6)+'" y="'+(T+12)+'" font-size="11" fill="var(--muted)">maintenant</text>';
+  }
+  s+='<line x1="'+L+'" y1="'+Y(0)+'" x2="'+(W-R)+'" y2="'+Y(0)+'" stroke="var(--line)"/>';
+  E('chart').innerHTML=s;
+  return max;
+}
+
+/* ---------- modèle : chaque verre a ses grammes et sa vitesse ---------- */
+function curve(sched,r,P,f,beta){
+  return function(t){
+    var A=0;
+    for(var i=0;i<sched.length;i++){var dt=t-sched[i].t;if(dt<=0)break;A+=sched[i].g*Math.min(1,dt/sched[i].tabs)}
+    return Math.max(0,f*A/(r*P)-beta*t);
+  };
+}
+var ZONES=[[28,'Juste chaleureux'],[38,'Agréable'],[50,'Détendu'],[60,'Bien lancé'],[71,'Proche de la limite']];
+function zoneName(p){for(var i=0;i<ZONES.length;i++){if(p<ZONES[i][0])return ZONES[i][1]}return 'Trop'}
+
+var RISKS={
+ can:{t:'Cannabis + alcool',
+  p:"Les effets se cumulent sur la coordination, l\u2019attention et le temps de réaction. L\u2019association augmente le risque de malaise, de nausées et d\u2019angoisse, et dégrade la conduite bien plus que chacun pris séparément."},
+ coc:{t:'Cocaïne ou speed + alcool',
+  p:"Le foie fabrique alors du cocaéthylène, une molécule qui n\u2019apparaît avec aucun des deux produits seul. Elle est toxique pour le cœur et le foie et augmente le risque de trouble du rythme, d\u2019infarctus et de mort subite. Le mélange supprime en plus la sensation d\u2019ivresse : on boit davantage sans s\u2019en rendre compte, ce qui majore le risque de coma éthylique."},
+ med:{t:'Médicaments + alcool',
+  p:"Somnifères, anxiolytiques (benzodiazépines) et antidouleurs opioïdes dépriment la respiration, comme l\u2019alcool. Les effets se potentialisent et le risque de dépression respiratoire mortelle est réel. C\u2019est l\u2019association la plus meurtrière, et la plus banale, parce qu\u2019elle est parfaitement légale."},
+ mdm:{t:'MDMA ou ecstasy + alcool',
+  p:"L\u2019un déshydrate, l\u2019autre aussi. Le risque d\u2019hyperthermie et de malaise augmente, et la sensation d\u2019ivresse est masquée : la consommation d\u2019alcool dérape sans signal d\u2019alerte."},
+ ghb:{t:'GHB, GBL ou kétamine + alcool',
+  p:"Ce sont des dépresseurs du système nerveux, comme l\u2019alcool. L\u2019association expose à la perte de connaissance brutale et à la dépression respiratoire. L\u2019écart entre l\u2019effet recherché et l\u2019overdose est très faible, et imprévisible."},
+ aut:{t:'Autre substance + alcool',
+  p:"Toute association modifie les effets de chacun des produits de façon imprévisible. Le calcul d\u2019alcoolémie ne s\u2019applique plus."}
+};
+
+/* ---------- calcul ---------- */
+function calc(){
+  var P=+E('poids').value,T=+E('taille').value,age=+E('age').value,
+      sexe=E('sexe').value,sportF=+E('sport').value,beta=+E('habitude').value,
+      tenue=+E('tenue').value,nIvre=+E('nIvre').value,tIvre=+E('tIvre').value,pct=+E('ratio').value;
+  var fp=E('food').value.split('|'),f=+fp[0],base=+fp[1];
+  var drive=E('conduire').checked, d0=cur();
+
+  E('vPoids').textContent=P+' kg';E('vTaille').textContent=T+' cm';E('vAge').textContent=age+' ans';
+  E('vNIvre').textContent=nIvre;E('vTIvre').textContent=fr(tIvre,1).replace(',0','')+' h';
+
+  var g0=gOf(d0), e0=effDeg(d0), tabs0=tabsOf(d0,base);
+  var vit = tabs0<base*0.95?'plus vite que la moyenne':tabs0>base*1.15?'plus lentement que la moyenne':'à vitesse moyenne';
+  var nStd=Math.round(g0/STD*10)/10;
+  E('hintBoisson').innerHTML='<b>'+fr(nStd,1)+' verre'+(nStd>=2?'s':'')+' standard</b> ('+Math.round(g0)+' g d\u2019alcool) \u00b7 '
+    +Math.round(d0.liq)+' mL avalés \u00b7 degré effectif '+fr(e0,1)+' % \u00b7 absorbé '+vit
+    +(d0.gaz===2?' \u2014 les bulles accélèrent un peu, mais les études sont peu nombreuses et très variables.':'');
+
+  var r=sexe==='h'?0.31608-0.004821*P+0.004632*T:0.31223-0.006446*P+0.004466*T;
+  r*=(1-0.0022*Math.max(0,age-25))*sportF;
+  var lo=sexe==='h'?0.55:0.46,hi=sexe==='h'?0.80:0.72;
+  r=Math.min(hi,Math.max(lo,r));
+  if(age>65) beta*=0.9;
+  var step=f*g0/(r*P);
+  E('prR').textContent=fr(r,2);E('prStep').textContent=fr(step,2);E('prBeta').textContent=fr(beta,2);
+
+  /* --- verres --- */
+  var beers=S.log.filter(function(x){return x.k==='b'}),
+      waters=S.log.filter(function(x){return x.k==='w'});
+  var nb, dl, tNow, sched=[];
+  if(S.mode==='live' && beers.length){
+    var t0=beers[0].t; nb=beers.length;
+    sched=beers.map(function(x){ var d=B[x.d]||d0;
+      return {t:(x.t-t0)/3600e3, g:gOf(d), tabs:tabsOf(d,base), liq:d.liq} });
+    tNow=(Date.now()-t0)/3600e3;
+    dl = nb>1 ? (sched[nb-1].t-sched[0].t)/(nb-1) : (+E('inter').value/60);
+    E('vBus').textContent=nb; E('vInter').textContent=Math.round(dl*60)+' min';
+  }else{
+    nb=+E('bus').value; dl=+E('inter').value/60; tNow=nb>0?(nb-1)*dl:0;
+    for(var i=0;i<nb;i++) sched.push({t:i*dl,g:g0,tabs:tabs0,liq:d0.liq});
+    E('vBus').textContent=nb; E('vInter').textContent=E('inter').value+' min';
+  }
+  if(dl<=0.02) dl=0.25;
+
+  /* --- cible --- */
+  var md=E('mode').value;
+  var cIvreRaw=(nIvre*STD/(r*P)-beta*tIvre)*tenue;
+  var cIvre=Math.min(2.2,Math.max(0.45,cIvreRaw));
+  var C;
+  if(md==='perso'){
+    E('labRatio').textContent='Où viser ce soir';
+    E('hintRatio').textContent="En pourcentage de votre seuil d\u2019ivresse personnel.";
+    var brut=cIvre*pct/100; C=Math.min(0.65,Math.max(0.12,brut));
+    E('vRatio').textContent=zoneName(pct)+(brut>0.655?' \u00b7 plafonné':'');
+  }else{
+    E('labRatio').textContent='Alcoolémie visée';
+    E('hintRatio').textContent='Cible absolue en g/L, indépendante de votre étalonnage.';
+    C=Math.min(0.65,pct/100); E('vRatio').textContent=fr(pct/100,2)+' g/L';
+  }
+  var sb='Vos <b>'+nIvre+' verres standard</b> en '+fr(tIvre,1).replace(',0','')+' h placent, avec votre gabarit, votre seuil d\u2019ivresse autour de <b>'+fr(cIvre,2)+' g/L</b>. ';
+  sb+= md==='perso' ? 'Vous visez '+pct+'\u00a0% de ce seuil, soit <b>'+fr(C,2)+' g/L</b>.'
+                    : 'Mode physiologique : la cible est fixée à <b>'+fr(C,2)+' g/L</b>.';
+  if(cIvreRaw>2.2) sb+=' <span style="color:var(--bad)">Au-delà de 2 g/L on entre dans la zone du coma éthylique pour beaucoup de gens : seuil ramené à 2,20 g/L, et ce n\u2019est pas un plafond à viser.</span>';
+  else if(cIvre>1.5) sb+=' <span style="color:var(--bad)">Plus de 1,5 g/L pour ressentir l\u2019ivresse : tolérance très installée, qui protège la sensation mais pas le foie ni le cerveau.</span>';
+  else if(cIvre>1.1) sb+=' <span style="color:var(--warn)">Tolérance élevée — coûteuse sur la durée.</span>';
+  if(md==='perso'&&cIvre*pct/100>0.655) sb+=' <b style="color:var(--warn)">Cible plafonnée à 0,65 g/L : au-delà, les curseurs de cette section n\u2019ont plus d\u2019effet, parce que l\u2019euphorie ne monte plus avec la dose.</b>';
+  E('seuilBox').innerHTML=sb;
+
+  /* --- engagé --- */
+  var pastBac=curve(sched,r,P,f,beta);
+  var bacNow=pastBac(tNow), engage=0;
+  for(var tt=tNow;tt<=tNow+4;tt+=0.05){var cc=pastBac(tt);if(cc>engage)engage=cc}
+
+  var denom=step-beta*dl,k,plateau=false;
+  if(denom<=0.002){plateau=true;k=0}else{k=Math.max(0,(C-engage)/denom)}
+  var kAff=Math.floor(k+0.05);
+
+  /* --- substances --- */
+  var declared=SUBKEYS.filter(function(x){return S.subs[x]});
+  var si=E('subInfo'); si.className=declared.length?'on':'';
+  si.innerHTML=declared.length
+    ? '<div class="risk"><h3>Le calcul est suspendu</h3><p>La formule de Widmark ne décrit que l\u2019alcool. Dès qu\u2019une autre substance entre en jeu, les effets se combinent de façon imprévisible et aucun nombre de verres ne peut être donné sans être trompeur. Ce qui suit n\u2019est pas un calcul, mais ce qui est documenté.</p></div>'
+      + declared.map(function(x){return '<div class="risk"><h3>'+RISKS[x].t+'</h3><p>'+RISKS[x].p+'</p></div>'}).join('')
+      + '<div class="risk"><h3>Dans tous les cas</h3><p>Pas de volant, ni ce soir ni au réveil. Restez avec quelqu\u2019un qui sait ce que vous avez pris. Si l\u2019état de l\u2019un de vous se dégrade, appelez le 15 \u2014 l\u2019urgence prime sur tout le reste.</p></div>'
+    : '';
+
+  /* --- affichage --- */
+  var big=E('reste'),lbl=E('lblReste');
+  big.className='big';
+  var blocked=declared.length>0;
+  if(blocked){
+    big.classList.add('hush'); big.firstChild.nodeValue='Calcul suspendu';
+    lbl.textContent='une autre substance a été déclarée \u2014 voir la section 4'; glasses(nb,0);
+  }else if(drive){
+    big.classList.add('stop'); big.firstChild.nodeValue='0';
+    lbl.textContent='verre \u2014 vous conduisez ce soir'; glasses(0,0);
+  }else if(engage>C+0.03){
+    big.classList.add('stop'); big.firstChild.nodeValue='Vous y êtes';
+    lbl.textContent='vous avez atteint votre zone \u2014 la suite n\u2019ajoute plus de plaisir'; glasses(nb,0);
+  }else if(plateau){
+    big.firstChild.nodeValue='Rythme tenable';
+    lbl.textContent='à ce rythme votre alcoolémie ne monte plus'; glasses(nb,3);
+  }else{
+    var nextAt=(S.mode==='live'&&beers.length)?clock(beers[beers.length-1].t+dl*3600e3):null;
+    big.firstChild.nodeValue=nextAt?nextAt:fmtH(dl);
+    lbl.textContent=(nextAt?'heure du prochain verre, ':'avant le prochain verre, ')
+      +'puis encore '+fr(k,1)+' '+(k<2?'verre':'verres')+' avant votre cible';
+    glasses(nb,kAff);
+  }
+
+  var eq=step/beta;
+  E('detail').textContent='Ce verre vous monte de '+fr(step,2)+' g/L et votre foie en élimine '+fr(beta,2)+' g/L par heure. Rythme d\u2019équilibre \u2014 celui où l\u2019alcoolémie cesse de grimper \u2014 un verre toutes les '+fmtH(eq)+'.';
+
+  /* --- courbe --- */
+  var full=sched.slice();
+  if(!blocked&&!drive){
+    var nAdd=plateau?6:kAff, last=sched.length?sched[sched.length-1].t:0;
+    for(var j=1;j<=nAdd;j++) full.push({t:last+j*dl,g:g0,tabs:tabs0,liq:d0.liq});
+  }
+  var bac=curve(full,r,P,f,beta);
+  var gTot=full.reduce(function(a,x){return a+x.g},0);
+  var liqTot=full.reduce(function(a,x){return a+x.liq},0);
+  var tDrink=full.length?full[full.length-1].t+full[full.length-1].tabs:0;
+  var tEnd=Math.max(tDrink+(gTot?(f*gTot/(r*P))/beta:0)+0.5,tNow+3,5);
+  tEnd=Math.min(tEnd,26);
+  var peak=chart(bac,tEnd,tNow);
+
+  E('pStd').textContent=fr(gTot/STD,1);
+  E('pCible').textContent=blocked?'—':fr(C,2)+' g/L';
+  E('pNow').textContent=nb?fr(bacNow,2)+' g/L':'à jeun';
+  E('pPic').textContent=fr(peak,2)+' g/L';
+  var cross=function(lim){for(var t2=tDrink;t2<=40;t2+=0.05){if(bac(t2)<=lim)return t2}return 40};
+  E('p05').textContent=peak<=0.5?'jamais dépassé':'dans '+fmtH(cross(0.5)-tNow);
+  E('p0').textContent=peak<=0.001?'—':'dans '+fmtH(cross(0.004)-tNow);
+
+  var bar=E('bar');
+  if(S.mode==='live'&&beers.length){ bar.className='on';
+    E('barBac').textContent=fr(bacNow,2)+' g/L';
+    E('barNext').textContent=blocked?'calcul suspendu':drive?'vous conduisez : 0 verre'
+      :(engage>C+0.03?'zone atteinte \u2014 place à l\u2019eau'
+      :'prochain verre vers '+clock(beers[beers.length-1].t+dl*3600e3));
+  } else bar.className='';
+
+  /* --- vessie : le liquide avalé compte autant que l'alcool --- */
+  var urineGlass=(d0.liq+DIUR*g0)*RENAL;
+  var rate=BASE+urineGlass/dl;
+  var tFirst=0.25+V1/rate, gapWC=VVOID/rate;
+  var tSession=full.length?full[full.length-1].t+full[full.length-1].tabs:0;
+  var totalUrine=(liqTot+DIUR*gTot)*RENAL+BASE*(tSession+2)+waters.length*250*RENAL;
+  var nWC=Math.max(full.length?1:0,Math.round(totalUrine/VVOID));
+  E('wcFirst').textContent=full.length?fmtShort(tFirst):'—';
+  E('wcEvery').textContent=full.length?fmtShort(gapWC):'—';
+  E('wcTotal').textContent=full.length?nWC:'—';
+  timeline(tFirst,gapWC,nWC,Math.max(tEnd*0.75,tSession+2));
+  E('wcExp').innerHTML=full.length
+    ? 'Vos '+full.length+' verres font avaler <b>'+fr(liqTot/1000,2)+' L</b> de liquide, auxquels l\u2019alcool ajoute environ '+Math.round(DIUR*gTot)+' mL puisés dans le corps \u2014 d\u2019où la soif du lendemain. Production estimée : <b>'+Math.round(rate)+' mL/h</b>, soit <b>'+fr(totalUrine/1000,1)+' L</b> au total. C\u2019est ici que le choix de la boisson pèse le plus : à dose d\u2019alcool égale, une pinte apporte un demi-litre de liquide, un whisky sec quatre centilitres. Le mythe de «\u00a0briser le sceau\u00a0» tient à moitié : le premier passage tarde parce que la vessie part de vide, ensuite le rythme ne fait que suivre la production.'
+    : 'Renseignez au moins un verre pour estimer les passages.';
+
+  demain(bac,tNow,cross,peak,waters.length,f,full.length);
+
+  var fd=E('flagDrive'), f1=E('flagRythme'), f2=E('flagStop');
+  fd.className='flag'; f1.className='flag'; f2.className='flag';
+  if(drive&&!blocked){
+    fd.className='flag green on';
+    fd.innerHTML='<b>Capitaine de soirée.</b> C\u2019est le rôle qui fait rentrer tout le monde. Bières sans alcool, mocktails, limonades maison : le choix est bien meilleur qu\u2019avant, et vous serez le seul à vous souvenir de la soirée en entier.';
+  }
+  if(!blocked&&!drive&&plateau&&engage<=C+0.03){
+    f1.className='flag green on';
+    f1.innerHTML='<b>Beau rythme.</b> Un verre toutes les '+fmtH(dl)+' est plus lent que votre élimination : l\u2019alcoolémie plafonne vers '+fr(Math.max(engage,step),2)+' g/L. Vous pouvez tenir la soirée sans jamais quitter la zone agréable.';
+  }
+  if(!blocked&&engage>=0.8){
+    f2.className='flag red on';
+    f2.innerHTML='<b>Vous vous dirigez vers '+fr(engage,2)+' g/L.</b> Au-delà de 0,8 g/L le plaisir a déjà fait demi-tour. De l\u2019eau, quelque chose à manger, et pas de volant avant '+fmtH(cross(0.004)-tNow)+'.';
+  }else if(!blocked&&!drive&&gTot/STD>6){
+    f2.className='flag orange on';
+    f2.innerHTML='<b>'+fr(gTot/STD,1)+' verres standard sur une soirée</b>, c\u2019est trois fois le repère quotidien recommandé, et plus de la moitié du repère hebdomadaire.';
+  }
+
+  renderJournal(beers,waters);
+  saveLocal();
+}
+
+function demain(bac,tNow,cross,peak,nWater,f,nGlasses){
+  if(!nGlasses){ E('dmBac').textContent='—';E('dmVolant').textContent='—';E('dmForme').textContent='—';
+    E('dmExp').textContent='Renseignez au moins un verre.'; return; }
+  var lev=(E('lever').value||'07:30').split(':'), cou=(E('coucher').value||'01:00').split(':');
+  var hLev=+lev[0]+ +lev[1]/60, hCou=+cou[0]+ +cou[1]/60;
+  var nuit=(hLev-hCou+24)%24;
+  var now=new Date().getHours()+new Date().getMinutes()/60;
+  var tLever=tNow+Math.max(0.5,(hCou-now+24)%24)+nuit;
+  if(tLever<tNow+1) tLever=tNow+nuit+1;
+  var bLev=bac(tLever);
+  E('dmBac').textContent=fr(bLev,2)+' g/L';
+  var t05=cross(0.5);
+  E('dmVolant').textContent = bLev<=0.5 ? 'au réveil' : (E('lever').value+' + '+fmtH(t05-tLever));
+  var score=peak*1.6 - nWater*0.12 - (1.05-f)*0.4 - Math.max(0,nuit-6)*0.08;
+  E('dmForme').textContent = score<0.4?'Nickel':score<0.75?'Correcte':score<1.1?'Molle':'Difficile';
+  var txt='Avec un coucher à '+E('coucher').value+' et un lever à '+E('lever').value+', vous dormez '+fmtH(nuit)+'. ';
+  txt += bLev>0.5
+    ? '<b style="color:var(--bad)">Au réveil, vous seriez encore au-dessus du seuil légal</b> : prendre le volant à cette heure-là serait un délit, et le risque bien réel. C\u2019est le piège classique du lendemain de fête.'
+    : bLev>0.05 ? 'Il resterait un fond d\u2019alcool au réveil, sous le seuil légal mais pas sans effet sur la vigilance.'
+    : 'Vous seriez revenu à zéro avant le réveil.';
+  if(nWater>0) txt+=' Vos '+nWater+' verre'+(nWater>1?'s':'')+' d\u2019eau jouent en votre faveur sur la forme du matin.';
+  else txt+=' Un verre d\u2019eau intercalé entre deux verres ne changerait pas l\u2019alcoolémie, mais changerait le réveil.';
+  txt+=' L\u2019alcool supprime par ailleurs le sommeil profond : une nuit après plusieurs verres repose nettement moins qu\u2019une nuit équivalente sans.';
+  E('dmExp').innerHTML=txt;
+}
+
+function renderJournal(beers,waters){
+  var j=E('journal');
+  if(!S.log.length){ j.textContent='Rien d\u2019enregistré pour l\u2019instant.'; return; }
+  var items=S.log.slice().sort(function(a,b){return a.t-b.t}).map(function(x){
+    var nom = x.k==='b' ? ((B[x.d]||{}).n||'verre').replace(/ —.*$/,'') : 'eau 💧';
+    return '<li>'+clock(x.t)+' — '+nom+'</li>' }).join('');
+  var std=beers.reduce(function(a,x){return a+gOf(B[x.d]||B[0])},0)/STD;
+  j.innerHTML='<b>'+beers.length+'</b> verre'+(beers.length>1?'s':'')+' ('+fr(std,1)+' standard) et <b>'+waters.length+'</b> verre'+(waters.length>1?'s':'')+' d\u2019eau<ol>'+items+'</ol>';
+}
+function cheer(msg){ var c=E('cheer'); c.textContent=msg; c.className='cheer on';
+  setTimeout(function(){c.className='cheer'},6000) }
+var WATER_MSG=['Bien joué. Votre vessie et votre réveil vous remercient.',
+ 'Un verre d\u2019eau de plus : le rythme ralentit, la nuit s\u2019améliore.',
+ 'C\u2019est le geste qui change le plus le lendemain.',
+ 'Rien ne fait baisser l\u2019alcoolémie \u2014 mais ça, ça sauve le matin.'];
+
+function setMode(m){
+  S.mode=m;
+  [].forEach.call(E('modes').querySelectorAll('button'),function(b){
+    b.setAttribute('aria-pressed',String(b.dataset.v===m))});
+  E('livePanel').className = m==='live'?'card on':'card';
+  E('planFields').className = (m==='live'&&S.log.some(function(x){return x.k==='b'}))?'planOnly off':'planOnly';
+}
+E('modes').addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b) return; setMode(b.dataset.v); calc() });
+E('addBeer').addEventListener('click',function(){
+  S.log.push({k:'b',t:Date.now(),d:+E('boisson').value}); setMode('live'); calc() });
+E('addWater').addEventListener('click',function(){
+  S.log.push({k:'w',t:Date.now()}); setMode('live');
+  cheer(WATER_MSG[Math.floor(Math.random()*WATER_MSG.length)]); calc() });
+E('undo').addEventListener('click',function(){
+  if(!S.log.length) return;
+  S.log.sort(function(a,b){return a.t-b.t}); S.log.pop(); setMode(S.mode); calc() });
+[].forEach.call(document.querySelectorAll('.sub'),function(e){
+  e.addEventListener('change',function(){ S.subs[e.dataset.k]=e.checked; calc() }) });
+E('conduire').addEventListener('change',calc);
+FIELDS.forEach(function(i){var e=E(i); if(e){e.addEventListener('input',calc);e.addEventListener('change',calc)}});
+
+function start(d){ restore(d); setMode(S.mode); calc() }
+if(window.claude&&window.claude.hot&&window.claude.hot.ready){
+  window.claude.hot.snapshot(function(){return snapshot()});
+  window.claude.hot.ready(function(d){ start(d&&d.f?d:loadLocal()) });
+}else{ start(loadLocal()) }
+setInterval(function(){ if(S.mode==='live'&&S.log.length) calc() },60000);
+})();
+</script>
+</body>
+</html>
