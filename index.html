@@ -187,6 +187,9 @@ select,input[type=time]{width:100%;padding:10px;border:1px solid var(--line);bor
       <select id="boisson"></select>
       <p class="hint" id="hintBoisson">—</p></div>
     <div class="planOnly" id="planFields">
+      <div class="f"><label for="debut">Heure du premier verre</label>
+        <input type="time" id="debut" value="20:00">
+        <p class="hint">Sert à situer la soirée par rapport au coucher.</p></div>
       <div class="f"><label for="bus">Verres déjà bus <span class="val" id="vBus">0</span></label>
         <input type="range" id="bus" min="0" max="15" step="1" value="0"></div>
       <div class="f"><label for="inter">Temps entre chaque verre <span class="val" id="vInter">45 min</span></label>
@@ -368,7 +371,7 @@ var E=function(i){return document.getElementById(i)};
 var D=0.789, V1=300, VVOID=320, BASE=60, DIUR=10, RENAL=0.85, STD=10;
 var S={mode:'plan', log:[], subs:{}};
 var FIELDS=['poids','taille','age','sexe','sport','habitude','mode','tenue','nIvre','tIvre','ratio',
-            'boisson','bus','inter','food','lever','coucher'];
+            'boisson','debut','bus','inter','food','lever','coucher'];
 var SUBKEYS=['can','coc','med','mdm','ghb','aut'];
 
 /* ---------- catalogue : cl = volume alcoolisé, liq = mL réellement avalés, gaz 0-2 ---------- */
@@ -688,7 +691,10 @@ function calc(){
     ? 'Vos '+full.length+' verres font avaler <b>'+fr(liqTot/1000,2)+' L</b> de liquide, auxquels l\u2019alcool ajoute environ '+Math.round(DIUR*gTot)+' mL puisés dans le corps \u2014 d\u2019où la soif du lendemain. Production estimée : <b>'+Math.round(rate)+' mL/h</b>, soit <b>'+fr(totalUrine/1000,1)+' L</b> au total. C\u2019est ici que le choix de la boisson pèse le plus : à dose d\u2019alcool égale, une pinte apporte un demi-litre de liquide, un whisky sec quatre centilitres. Le mythe de «\u00a0briser le sceau\u00a0» tient à moitié : le premier passage tarde parce que la vessie part de vide, ensuite le rythme ne fait que suivre la production.'
     : 'Renseignez au moins un verre pour estimer les passages.';
 
-  demain(bac,tNow,cross,peak,waters.length,f,full.length);
+  var hStart;
+  if(S.mode==='live'&&beers.length){var ds=new Date(beers[0].t);hStart=ds.getHours()+ds.getMinutes()/60}
+  else{var dd=(E('debut').value||'20:00').split(':');hStart=+dd[0]+ +dd[1]/60}
+  demain(bac,cross,peak,waters.length,f,full.length,hStart,tDrink);
 
   var fd=E('flagDrive'), f1=E('flagRythme'), f2=E('flagStop');
   fd.className='flag'; f1.className='flag'; f2.className='flag';
@@ -712,32 +718,32 @@ function calc(){
   saveLocal();
 }
 
-function demain(bac,tNow,cross,peak,nWater,f,nGlasses){
-  if(!nGlasses){ E('dmBac').textContent='—';E('dmVolant').textContent='—';E('dmForme').textContent='—';
+function hhmm(h){h=((h%24)+24)%24;var m=Math.round(h*60);
+  return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function demain(bac,cross,peak,nWater,f,nGlasses,hStart,tDrink){
+  if(!nGlasses){ E('dmBac').textContent='\u2014';E('dmVolant').textContent='\u2014';E('dmForme').textContent='\u2014';
     E('dmExp').textContent='Renseignez au moins un verre.'; return; }
   var lev=(E('lever').value||'07:30').split(':'), cou=(E('coucher').value||'01:00').split(':');
   var hLev=+lev[0]+ +lev[1]/60, hCou=+cou[0]+ +cou[1]/60;
   var nuit=(hLev-hCou+24)%24;
-  var now=new Date().getHours()+new Date().getMinutes()/60;
-  var tLever=tNow+Math.max(0.5,(hCou-now+24)%24)+nuit;
-  if(tLever<tNow+1) tLever=tNow+nuit+1;
-  var bLev=bac(tLever);
+  var toBed=(hCou-hStart+24)%24, tardif=false;
+  if(toBed<tDrink){ toBed=tDrink+0.5; tardif=true }
+  var tLever=toBed+nuit, bLev=bac(tLever);
   E('dmBac').textContent=fr(bLev,2)+' g/L';
-  var t05=cross(0.5);
-  E('dmVolant').textContent = bLev<=0.5 ? 'au réveil' : (E('lever').value+' + '+fmtH(t05-tLever));
+  E('dmVolant').textContent = bLev<=0.5 ? 'au réveil' : hhmm(hStart+cross(0.5));
   var score=peak*1.6 - nWater*0.12 - (1.05-f)*0.4 - Math.max(0,nuit-6)*0.08;
   E('dmForme').textContent = score<0.4?'Nickel':score<0.75?'Correcte':score<1.1?'Molle':'Difficile';
-  var txt='Avec un coucher à '+E('coucher').value+' et un lever à '+E('lever').value+', vous dormez '+fmtH(nuit)+'. ';
+  var txt='Premier verre à '+hhmm(hStart)+', coucher à '+hhmm(hCou)+', lever à '+hhmm(hLev)+'\u00a0: '+fmtH(nuit)+' de sommeil. ';
+  if(tardif) txt+='<b>La soirée déborde sur l\u2019heure de coucher indiquée</b> — le calcul suppose que vous vous couchez une demi-heure après le dernier verre. ';
   txt += bLev>0.5
-    ? '<b style="color:var(--bad)">Au réveil, vous seriez encore au-dessus du seuil légal</b> : prendre le volant à cette heure-là serait un délit, et le risque bien réel. C\u2019est le piège classique du lendemain de fête.'
+    ? '<b style="color:var(--bad)">Au réveil, vous seriez encore au-dessus du seuil légal</b>, et sous la barre des 0,5 g/L seulement vers '+hhmm(hStart+cross(0.5))+'. Prendre le volant au lever serait un délit, et le risque bien réel. C\u2019est le piège classique du lendemain de fête.'
     : bLev>0.05 ? 'Il resterait un fond d\u2019alcool au réveil, sous le seuil légal mais pas sans effet sur la vigilance.'
     : 'Vous seriez revenu à zéro avant le réveil.';
   if(nWater>0) txt+=' Vos '+nWater+' verre'+(nWater>1?'s':'')+' d\u2019eau jouent en votre faveur sur la forme du matin.';
   else txt+=' Un verre d\u2019eau intercalé entre deux verres ne changerait pas l\u2019alcoolémie, mais changerait le réveil.';
-  txt+=' L\u2019alcool supprime par ailleurs le sommeil profond : une nuit après plusieurs verres repose nettement moins qu\u2019une nuit équivalente sans.';
+  txt+=' L\u2019alcool supprime par ailleurs le sommeil profond\u00a0: une nuit après plusieurs verres repose nettement moins qu\u2019une nuit équivalente sans.';
   E('dmExp').innerHTML=txt;
 }
-
 function renderJournal(beers,waters){
   var j=E('journal');
   if(!S.log.length){ j.textContent='Rien d\u2019enregistré pour l\u2019instant.'; return; }
