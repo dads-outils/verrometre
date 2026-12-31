@@ -17,8 +17,8 @@
 <meta property="og:locale" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-:root{--bg:#fdf8ef;--card:#fff;--ink:#2a1e12;--muted:#7a6a56;--line:#e8dcc6;--amber:#d99320;--amber-d:#b2740f;--foam:#fff6e3;--ok:#4f8a3d;--warn:#d98020;--bad:#c0392b;--blue:#3d7a8a;--night:#49457e;--r:16px}
-@media (prefers-color-scheme:dark){:root{--bg:#191410;--card:#221b15;--ink:#f3e9db;--muted:#a79681;--line:#372c22;--foam:#2e241b;--amber-d:#e8a93c;--blue:#6fb3c4;--ok:#7bbf63;--night:#9a95d6}}
+:root{--bg:#fdf7f7;--card:#fff;--ink:#261519;--muted:#7d646c;--line:#ecd9dd;--amber:#9c2f4a;--amber-d:#7d2139;--foam:#fdeff1;--ok:#4f8a3d;--warn:#c9761b;--bad:#b3271e;--blue:#3d7a8a;--night:#49457e;--r:16px}
+@media (prefers-color-scheme:dark){:root{--bg:#171014;--card:#221720;--ink:#f4e8ec;--muted:#ab8f99;--line:#3b2730;--foam:#2c1c24;--amber:#b8405e;--amber-d:#eb90a6;--blue:#6fb3c4;--ok:#7bbf63;--warn:#e0a05a;--night:#9a95d6}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);line-height:1.5;font-family:ui-rounded,"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
 .wrap{max-width:760px;margin:0 auto;padding:12px 16px 60px}
@@ -59,7 +59,7 @@ header p{color:var(--muted);margin:8px 0 0;font-size:15px}
 .modes{display:flex;gap:8px;margin:0 0 4px}
 .modes button{flex:1;padding:12px 6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);
  border-radius:12px;cursor:pointer;font:inherit;font-size:14.5px;font-weight:600}
-.modes button[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#2a1e12}
+.modes button[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#fff}
 .drive{margin-top:14px;display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);
  border-radius:12px;padding:12px 14px}
 .drive input{width:20px;height:20px;accent-color:var(--amber);flex:none;margin:0}
@@ -81,7 +81,7 @@ header p{color:var(--muted);margin:8px 0 0;font-size:15px}
 #livePanel.on{display:block}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
 .acts button{padding:16px 8px;border-radius:14px;border:none;cursor:pointer;font:inherit;font-size:16px;font-weight:700}
-.acts .beer{background:var(--amber);color:#2a1e12}
+.acts .beer{background:var(--amber);color:#fff}
 .acts .water{background:var(--blue);color:#fff}
 .acts button:active{transform:scale(.97)}
 .journal{font-size:14px;color:var(--muted);margin:0}
@@ -449,7 +449,7 @@ function glasses(nb,k){
     s+='<g transform="translate('+x+',8)">';
     s+='<rect x="0" y="0" width="'+w+'" height="'+h+'" rx="3" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"/>';
     if(done){ s+='<rect x="2.5" y="8.5" width="'+(w-5)+'" height="'+(h-11)+'" rx="2" fill="var(--amber)"/>';
-      s+='<rect x="2.5" y="2.5" width="'+(w-5)+'" height="6" rx="2" fill="#fff8ea"/>'; }
+      s+='<rect x="2.5" y="2.5" width="'+(w-5)+'" height="6" rx="2" fill="#d4788f"/>'; }
     else s+='<rect x="2.5" y="'+(h*0.55)+'" width="'+(w-5)+'" height="'+(h*0.45-2.5)+'" rx="2" fill="var(--amber)" opacity=".22"/>';
     s+='<rect x="'+w+'" y="11" width="7" height="20" rx="3.5" fill="none" stroke="var(--line)" stroke-width="1.5"/></g>';
   }
